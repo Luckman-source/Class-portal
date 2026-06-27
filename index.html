@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Learning Portal</title>
+    <style>
+        :root {
+            --primary-color: #1a365d;
+            --accent-color: #d4af37;
+            --bg-color: #f8fafc;
+            --text-color: #334155;
+            --error-red: #e53e3e;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 2rem 1rem;
+            text-align: center;
+            border-bottom: 5px solid var(--accent-color);
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        #sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: white;
+            padding: 15px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            display: none; 
+            border-bottom: 2px solid var(--primary-color);
+        }
+
+        .progress-container {
+            width: 100%;
+            background-color: #edf2f7;
+            border-radius: 10px;
+            height: 12px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: #3182ce;
+            width: 50%;
+            transition: width 0.5s ease-in-out;
+        }
+
+        #timer-box {
+            font-weight: bold;
+            font-size: 1.1rem;
+            text-align: center;
+            color: var(--primary-color);
+        }
+
+        .card {
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .input-wrapper {
+            position: relative;
+            max-width: 450px;
+            margin: 0 auto 15px;
+        }
+
+        /* Search input styling */
+        #search-box {
+            margin-bottom: 10px;
+            background-color: #fff;
+            border: 2px solid #cbd5e0;
+        }
+
+        input[type="password"], input[type="text"], select {
+            padding: 14px;
+            width: 100%;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+
+        .toggle-btn {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: #f1f5f9;
+            border: 1px solid #cbd5e0;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        button.main-button {
+            padding: 14px 40px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        iframe {
+            width: 100%;
+            height: 750px;
+            border: 1px solid #cbd5e0;
+            border-radius: 12px;
+            margin-top: 20px;
+        }
+
+        .quiz-page { display: none; }
+        .blinking-red { animation: blinker 1s linear infinite; color: #c53030 !important; }
+        @keyframes blinker { 50% { opacity: 0.5; } }
+        #error-msg { color: var(--error-red); font-weight: bold; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Student Quiz Portal</h1>
+    <p>Official Assessment Environment</p>
+</header>
+
+<div id="sticky-header">
+    <div class="progress-container">
+        <div id="p-bar" class="progress-fill"></div>
+    </div>
+    <div id="timer-box">
+        ⏳ Time Remaining: <span id="time-display">30:00</span>
+    </div>
+    <p id="page-indicator" style="text-align:center; font-size: 13px; margin: 5px 0;">Step 1 of 2</p>
+</div>
+
+<div class="container">
+    <div id="login-screen">
+        <div class="card">
+            <h2 style="color: var(--primary-color);">Student Authentication</h2>
+            <p>1. Type your name to find yourself.<br>2. Select your name.<br>3. Enter your Reg No.</p>
+            
+            <!-- Search Box for 130 Students -->
+            <div class="input-wrapper">
+                <input type="text" id="search-box" placeholder="🔍 Type your name to search..." onkeyup="filterStudents()">
+            </div>
+
+            <div class="input-wrapper">
+                <select id="student-name">
+                    <option value="" disabled selected>-- Select Your Name --</option>
+                    <!-- JavaScript will fill this list automatically -->
+                </select>
+            </div>
+
+            <div class="input-wrapper">
+                <input type="password" id="pass-input" placeholder="Password (Registration Number)">
+                <div class="toggle-btn" id="toggle-text" onclick="togglePassword()">👁️ Show</div>
+            </div>
+            
+            <button class="main-button" onclick="handleLogin()">Unlock Assessment</button>
+            <p id="error-msg"></p>
+        </div>
+    </div>
+
+    <!-- Year Selection Screen -->
+    <div id="year-screen" style="display: none;">
+        <div class="card">
+            <h2 style="color: var(--primary-color);">Select Your Year of Study</h2>
+            <p>Please choose your current year of study:</p>
+            <div style="display: flex; flex-direction: column; gap: 15px; margin-top: 30px;">
+                <button class="main-button" style="background-color: #2d3748;" onclick="selectYear('First Year')">📚First Year</button>
+                <button class="main-button" style="background-color: #2d3748;" onclick="selectYear('Second Year')">🏆Second Year</button>
+                <button class="main-button" style="background-color: #2d3748;" onclick="selectYear('Third Year')">🎓Third Year</button>
+            </div>
+            <button class="main-button" style="background-color: #718096; margin-top: 20px;" onclick="backToLogin()">⬅️ Back</button>
+        </div>
+    </div>
+
+    <!-- Semester Selection Screen -->
+    <div id="semester-screen" style="display: none;">
+        <div class="card">
+            <h2 style="color: var(--primary-color);">Select Semester</h2>
+            <p id="year-display" style="font-weight: bold; color: #4a5568; margin-bottom: 30px;"></p>
+            <div style="display: flex; flex-direction: column; gap: 15px;">
+                <button class="main-button" style="background-color: #2b6cb0;" onclick="selectSemester('Semester I')">Semester I</button>
+                <button class="main-button" style="background-color: #2b6cb0;" onclick="selectSemester('Semester II')">Semester II</button>
+            </div>
+            <button class="main-button" style="background-color: #718096; margin-top: 20px;" onclick="backToYearSelection()">⬅️ Back</button>
+        </div>
+    </div>
+
+    <!-- Subject Selection Screen -->
+    <div id="subject-screen" style="display: none;">
+        <div class="card">
+            <h2 style="color: var(--primary-color);">Select Subject</h2>
+            <p id="year-sem-display" style="font-weight: bold; color: #4a5568; margin-bottom: 30px;"></p>
+            <div id="subjects-container" style="display: flex; flex-direction: column; gap: 15px;">
+                <!-- Subjects will be populated by JavaScript -->
+            </div>
+            <button class="main-button" style="background-color: #718096; margin-top: 20px;" onclick="backToSemesterSelection()">⬅️ Back</button>
+        </div>
+    </div>
+
+    <div id="quiz-content" style="display: none;">
+        <div class="card">
+            <h2 id="welcome-text"></h2>
+            <p id="start-time"></p>
+
+            <div id="page-1" class="quiz-page" style="display: block;">
+                <h3>Part 1: Gastrointestinal Physiology</h3>
+                <iframe id="iframe-1" src="about:blank"></iframe>
+                <div style="margin-top: 30px;">
+                    <button class="main-button" onclick="changePage(2)">Continue to Part 2 ➡️</button>
+                </div>
+            </div>
+
+            <div id="page-2" class="quiz-page">
+                <h3>Part 2: Endocrine Physiology</h3>
+                <iframe id="iframe-2" src="about:blank"></iframe>
+                <div style="margin-top: 30px; display: flex; justify-content: center; gap: 20px;">
+                    <button class="main-button" style="background-color: #718096;" onclick="changePage(1)">⬅️ Go Back</button>
+                    <button class="main-button" style="background-color: #4a5568;" onclick="window.print()">🖨️ Print My Work</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ==========================================
+// 1. DATABASE OF 130 STUDENTS
+// Just add your names and IDs here. 
+// Format: { name: "NAME", reg: "REG NUMBER" }
+// ==========================================
+const studentData = [
+    { name: "DAUDA, Mary", reg: "REG/001" },
+    { name: "BELLO, Musa", reg: "REG/002" },
+    { name: "JOHN, Doe", reg: "REG/003" },
+    { name: "AMARA, Okafor", reg: "REG/004" },
+    { name: "CHIDI, Eze", reg: "REG/005" },
+    { name: "FATIMA, Usman", reg: "REG/006" },
+    // ... Add all 130 students here ...
+];
+
+// Automatically populate the dropdown list on page load
+window.onload = function() {
+    const select = document.getElementById('student-name');
+    studentData.sort((a, b) => a.name.localeCompare(b.name)).forEach(student => {
+        let opt = document.createElement('option');
+        opt.value = student.reg;
+        opt.innerHTML = student.name;
+        select.appendChild(opt);
+    });
+};
+
+// Function to filter the dropdown as student types
+function filterStudents() {
+    const input = document.getElementById('search-box').value.toUpperCase();
+    const select = document.getElementById('student-name');
+    const options = select.getElementsByTagName('option');
+    let firstVisibleIndex = -1;
+
+    for (let i = 1; i < options.length; i++) {
+        let txtValue = options[i].text || options[i].innerText;
+        if (txtValue.toUpperCase().indexOf(input) > -1) {
+            options[i].style.display = "";
+            if (firstVisibleIndex === -1) {
+                firstVisibleIndex = i;
+            }
+        } else {
+            options[i].style.display = "none";
+        }
+    }
+
+    if (firstVisibleIndex !== -1 && input !== "") {
+        select.selectedIndex = firstVisibleIndex;
+    } else {
+        select.selectedIndex = 0;
+    }
+}
+
+// ==========================================
+// 2. SUBJECT MAPPING BY YEAR AND SEMESTER
+// ==========================================
+const subjectMapping = {
+    "First Year": {
+        "Semester I": ["Anatomy","Physiology"],
+        "Semester II": ["Patholoogy"]
+    },
+    "Second Year": {
+        "Semester I": ["Health promotion"],
+        "Semester II": ["Surgery"]
+    },
+    "Third Year": {
+        "Semester I": ["Entrepreneurship and Life skills"],
+        "Semester II": ["App In Surgery"]
+    }
+};
+
+// Store selected values
+let selectedYear = "";
+let selectedSemester = "";
+let selectedSubject = "";
+let currentStudentName = "";
+let currentStudentReg = "";
+
+// ==========================================
+// 2. APP LOGIC
+// ==========================================
+let totalSeconds = 30 * 60;
+
+function togglePassword() {
+    const input = document.getElementById('pass-input');
+    const btnText = document.getElementById('toggle-text');
+    
+    if (input.type === 'password') {
+        input.type = 'text';
+        btnText.innerHTML = '🙈 Hide';
+    } else {
+        input.type = 'password';
+        btnText.innerHTML = '👁️ Show';
+    }
+}
+
+function handleLogin() {
+    const select = document.getElementById('student-name');
+    const input = document.getElementById('pass-input');
+    const error = document.getElementById('error-msg');
+    
+    if (select.selectedIndex <= 0) {
+        error.innerText = "⚠️ Please select your name first.";
+        return;
+    }
+
+    const regValue = select.value;
+    const typedPass = input.value.trim();
+
+    if (typedPass.toUpperCase() === regValue.toUpperCase()) {
+        // Store student info
+        currentStudentName = select.options[select.selectedIndex].text;
+        currentStudentReg = regValue;
+        
+        // Move to year selection instead of quiz
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('year-screen').style.display = 'block';
+    } else {
+        error.innerText = `❌ Incorrect Registration Number.`;
+    }
+}
+
+// ==========================================
+// YEAR SELECTION
+// ==========================================
+function selectYear(year) {
+    selectedYear = year;
+    document.getElementById('year-display').innerText = `Year: ${year}`;
+    document.getElementById('year-screen').style.display = 'none';
+    document.getElementById('semester-screen').style.display = 'block';
+}
+
+function backToLogin() {
+    document.getElementById('year-screen').style.display = 'none';
+    document.getElementById('login-screen').style.display = 'block';
+    document.getElementById('error-msg').innerText = "";
+}
+
+// ==========================================
+// SEMESTER SELECTION
+// ==========================================
+function selectSemester(semester) {
+    selectedSemester = semester;
+    document.getElementById('year-sem-display').innerText = `${selectedYear} - ${semester}`;
+    document.getElementById('semester-screen').style.display = 'none';
+    document.getElementById('subject-screen').style.display = 'block';
+    populateSubjects();
+}
+
+function backToYearSelection() {
+    document.getElementById('semester-screen').style.display = 'none';
+    document.getElementById('year-screen').style.display = 'block';
+}
+
+// ==========================================
+// SUBJECT SELECTION
+// ==========================================
+function populateSubjects() {
+    const container = document.getElementById('subjects-container');
+    container.innerHTML = "";
+    
+    const subjects = subjectMapping[selectedYear][selectedSemester];
+    
+    subjects.forEach(subject => {
+        const button = document.createElement('button');
+        button.className = 'main-button';
+        button.style.backgroundColor = '#38a169';
+        button.innerText = subject;
+        button.onclick = () => selectSubject(subject);
+        container.appendChild(button);
+    });
+}
+
+function selectSubject(subject) {
+    selectedSubject = subject;
+    
+    // Start the quiz experience
+    document.getElementById('subject-screen').style.display = 'none';
+    document.getElementById('quiz-content').style.display = 'block';
+    document.getElementById('sticky-header').style.display = 'block';
+    
+    document.getElementById('welcome-text').innerText = `Welcome, ${currentStudentName}`;
+    
+    const identity = encodeURIComponent(`${currentStudentName} (${currentStudentReg}) - ${selectedYear} - ${selectedSemester} - ${subject}`);
+    loadForms(identity);
+    startSessionTimer();
+}
+
+function backToSemesterSelection() {
+    document.getElementById('subject-screen').style.display = 'none';
+    document.getElementById('semester-screen').style.display = 'block';
+}
+
+function loadForms(encodedId) {
+    const gastroId = "1FAIpQLSdAwoKVb0E1kl2EY0ZyUQV8huhkULD8BcvBJoHhzodTf64jXQ";
+    const endocrineId = "1FAIpQLSc4z2PGwUxr0pCEHMwgtS3qlmX2VSvG_XpO2x08ll6ZFzk1Mw";
+    
+    // Replace YOUR_ID_1/2 with actual numbers from Google pre-filled link
+    document.getElementById('iframe-1').src = `https://docs.google.com/forms/d/e/${gastroId}/viewform?embedded=true&entry.YOUR_ID_1=${encodedId}`;
+    document.getElementById('iframe-2').src = `https://docs.google.com/forms/d/e/${endocrineId}/viewform?embedded=true&entry.YOUR_ID_2=${encodedId}`;
+}
+
+function startSessionTimer() {
+    const display = document.getElementById('time-display');
+    const box = document.getElementById('timer-box');
+    setInterval(() => {
+        if (totalSeconds <= 0) return;
+        totalSeconds--;
+        let m = Math.floor(totalSeconds / 60);
+        let s = totalSeconds % 60;
+        display.innerText = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        if (totalSeconds <= 300) box.classList.add('blinking-red');
+    }, 1000);
+}
+
+function changePage(num) {
+    document.getElementById('page-1').style.display = num === 1 ? 'block' : 'none';
+    document.getElementById('page-2').style.display = num === 2 ? 'block' : 'none';
+    document.getElementById('p-bar').style.width = num === 1 ? "50%" : "100%";
+    document.getElementById('page-indicator').innerText = `Step ${num} of 2`;
+    window.scrollTo(0, 0);
+}
+</script>
+</body>
+</html>
